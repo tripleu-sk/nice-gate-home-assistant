@@ -1,0 +1,12 @@
+# Alert only. It does not close the gate.
+- alias: Gate left open
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: cover.gate
+      to: "open"
+      for: "00:10:00"
+  actions:
+    - action: script.send_notification   # placeholder: your own notification script
+      data:
+        message: The gate has been open for 10 minutes. Close it in Home Assistant or Apple Home.

@@ -1,0 +1,28 @@
+# Template cover. On the real system it was created through the Home Assistant UI
+# (Helpers > Template > Cover); this is the same logic written as YAML (YAML form not tested).
+# Replace the two placeholder entity ids with your own.
+# The contact must be "on" when the gate is closed; if yours is the other way round, invert the relay input.
+template:
+  - cover:
+      - name: Gate
+        device_class: gate
+        state: >-
+          {% set s = states('binary_sensor.gate_closed_contact') %}
+          {{ 'closed' if s == 'on' else 'open' if s == 'off' else none }}
+        availability: >-
+          {{ has_value('binary_sensor.gate_closed_contact') and has_value('switch.gate_relay') }}
+        open_cover:
+          - condition: state
+            entity_id: binary_sensor.gate_closed_contact
+            state: "on"      # only when closed
+          - action: switch.turn_on
+            target:
+              entity_id: switch.gate_relay
+        close_cover:
+          - condition: state
+            entity_id: binary_sensor.gate_closed_contact
+            state: "off"     # only when not closed
+          - action: switch.turn_on
+            target:
+              entity_id: switch.gate_relay
+# No switch.turn_off here: the relay MUST switch itself off after 0.5 s (see Relay settings in README.md).

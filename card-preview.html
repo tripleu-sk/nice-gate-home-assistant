@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><title>gate card preview</title><style>body{margin:0;padding:20px;background:#2e3440;font-family:Roboto,Helvetica,sans-serif;display:grid;gap:16px;grid-template-columns:1032px 363px;align-items:start}</style>
+<body><script>customElements.define("ha-card",class extends HTMLElement{connectedCallback(){Object.assign(this.style,{background:"#3B4252",borderRadius:"5px",boxShadow:"rgb(17,35,52) 3px 3px 13px -6px"})}})</script><script src="gate-card.js"></script><script>
+const ago=m=>new Date(Date.now()-m*60000).toISOString(),calls=[];
+function mk(state,min,sun='above_horizon'){const c=document.createElement('gate-card');c.setConfig({entity:'cover.gate'});c.set=(s,m)=>{c.hass={states:{'cover.gate':{state:s,last_changed:ago(m)},'sun.sun':{state:sun}},callService:async(d,s)=>calls.push(s)}};c.set(state,min);document.body.append(c);return c}
+const T=c=>c._$('st').textContent+'/'+(c._$('btn').hidden?'-':c._$('lab').textContent);
+if(location.hash==='#test'){const E=[],ok=(c,m)=>{if(!c)E.push(m)},w=ms=>new Promise(r=>setTimeout(r,ms));(async()=>{
+let c=mk('closed',5);ok(T(c)==='Closed/Open','closed '+T(c));
+const b=c._$('btn'),pd=()=>b.onpointerdown({button:0});pd();await w(200);b.onpointerup();await w(700);ok(calls.length===0,'short tap must not fire');
+pd();await w(750);b.onpointerup();ok(calls.join()==='open_cover','hold opens '+calls);ok(T(c)==='Sending command/-','wait '+T(c));
+c.set('open',0);ok(T(c)==='Opening/Stop','opening '+T(c));await w(300);pd();ok(calls.length===2&&calls[1]==='close_cover','stop instant');ok(T(c)==='Stopped/Close','stopped '+T(c));
+await c._do('again');ok(T(c)==='Closing/Stop','closing '+T(c));c.set('closed',0);ok(T(c)==='Closed/Open','closed again '+T(c));
+c.set('open',9);ok(T(c)==='Open/Close','open old '+T(c));c.set('unavailable',0);ok(T(c)==='Unavailable/-','off '+T(c));
+c.set('open',0);ok(T(c)==='Open/Close','relay back is not a movement '+T(c));
+c.set('closed',3);await c._do('open');c._waiting-=8000;c._draw();ok(/did not move/.test(c._$('sub').textContent),'no reaction');
+c.set('open',9);await c._do('close');c._m.until-=30000;c._draw();ok(/did not close/.test(c._$('sub').textContent)&&T(c)==='Open/Close','not closed');
+document.title=E.length?'FAIL '+E.join('; '):'TEST OK'})()}
+else{mk('closed',134);mk('closed',134);mk('open',12);mk('closed',5,'below_horizon').set('open',.08);mk('closed',2000,'below_horizon');mk('unavailable',3)}
+</script>
